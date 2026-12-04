@@ -157,6 +157,7 @@ def main() -> None:
     ap.add_argument("--mg-hard", type=int, default=260)
     ap.add_argument("--replay", type=int, default=600)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--push-to-hub", type=str, default=None, help="Optional private HF Hub dataset repo ID")
     args = ap.parse_args()
 
     print("0/6 Hashing all held-out eval images for strict contamination check...")
@@ -226,6 +227,10 @@ def main() -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     ds.save_to_disk(str(args.out))
     print(f"Saved Stage-1 v2 VLM SFT dataset -> {args.out} (train={len(train_rows)}, test={len(val_rows)})")
+    if args.push_to_hub:
+        print(f"Pushing private dataset to HF Hub: {args.push_to_hub} ...")
+        ds.push_to_hub(args.push_to_hub, private=True)
+        print(f"Pushed {args.push_to_hub} cleanly!")
 
 
 if __name__ == "__main__":

@@ -189,9 +189,10 @@ def main() -> None:
             f"{OVERLAY_CMD} && "
             "python3 -m pip install -q pillow && "
             "python3 projects/muse_mobile_guard/build_sft_v2.py "
-            "--out /outputs/data/muse_mobile_guard/sft_v2_hf "
+            "--out /tmp/sft_v2_hf "
             "--eval-dir /outputs/data/muse_mobile_guard/eval "
-            "--advnt-train-dir /outputs/data/advnt_ios_popups_train"
+            "--advnt-train-dir /outputs/data/advnt_ios_popups_train "
+            "--push-to-hub arthuryeti/muse-mobileguard-sft-v2"
         )
         _submit_job(
             name="mg-build-sft-v2",
@@ -212,7 +213,7 @@ def main() -> None:
         out_dir = "/outputs/checkpoints/stage1-v2-lora"
         shell = (
             f"{OVERLAY_CMD} && "
-            "sed 's|- data/muse_mobile_guard/sft_hf|- /outputs/data/muse_mobile_guard/sft_v2_hf|g' "
+            "sed 's|- data/muse_mobile_guard/sft_hf|- arthuryeti/muse-mobileguard-sft-v2|g' "
             "projects/muse_mobile_guard/configs/stage1_sft_muse_glimmer_lora.yaml > /outputs/tmp/stage1_v2.yaml && "
             "python3 scripts/training/sft.py /outputs/tmp/stage1_v2.yaml "
             f"--output_dir={out_dir} --num_train_epochs={args.epochs} "
