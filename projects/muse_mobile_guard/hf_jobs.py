@@ -130,7 +130,9 @@ def main() -> None:
         choices=[
             "sync-code",
             "build-data",
+            "build-sft-v2",
             "train-stage1",
+            "train-stage1-v2",
             "merge",
             "sample-stage2",
             "score-stage2",
@@ -181,6 +183,53 @@ def main() -> None:
         )
         return
 
+    if args.action == "build-sft-v2":
+        flavor = args.flavor or "cpu-xl"
+        shell = (
+            f"{OVERLAY_CMD} && "
+            "python3 -m pip install -q pillow && "
+            "python3 projects/muse_mobile_guard/build_sft_v2.py "
+            "--out /outputs/data/muse_mobile_guard/sft_v2_hf "
+            "--eval-dir /outputs/data/muse_mobile_guard/eval "
+            "--advnt-train-dir /outputs/data/advnt_ios_popups_train"
+        )
+        _submit_job(
+            name="mg-build-sft-v2",
+            bucket=args.bucket,
+            flavor=flavor,
+            timeout=args.timeout or "1h",
+            shell_cmd=shell,
+            image=HOPPER_IMG,
+            namespace=args.namespace,
+            dry_run=args.dry_run,
+        )
+        return
+
+    if args.action == "train-stage1-v2":
+        flavor = args.flavor or "h200"
+        lr = args.lr or 5e-5
+        attn_flag = " --attn_implementation=sdpa" if "rtx-pro" in flavor else ""
+        out_dir = "/outputs/checkpoints/stage1-v2-lora"
+        shell = (
+            f"{OVERLAY_CMD} && "
+            "sed 's|- data/muse_mobile_guard/sft_hf|- /outputs/data/muse_mobile_guard/sft_v2_hf|g' "
+            "projects/muse_mobile_guard/configs/stage1_sft_muse_glimmer_lora.yaml > /outputs/tmp/stage1_v2.yaml && "
+            "python3 scripts/training/sft.py /outputs/tmp/stage1_v2.yaml "
+            f"--output_dir={out_dir} --num_train_epochs={args.epochs} "
+            f"--learning_rate={lr} --report_to=none{attn_flag}"
+        )
+        _submit_job(
+            name="mg-stage1-v2-sft",
+            bucket=args.bucket,
+            flavor=flavor,
+            timeout=args.timeout or "4h",
+            shell_cmd=shell,
+            image=_image_for_flavor(flavor),
+            namespace=args.namespace,
+            dry_run=args.dry_run,
+        )
+        return
+
     if args.action == "train-stage1":
         flavor = args.flavor or "h200"
         lr = args.lr or 8e-5
@@ -225,10 +274,12 @@ def main() -> None:
             f"{OVERLAY_CMD} && "
             f"ADAPTER_DIR={adapter_root}; "
             f"if [ ! -f \"$ADAPTER_DIR/adapter_model.safetensors\" ]; then "
-            f"ADAPTER_DIR=$(ls -dt {adapter_root}/checkpoint-* | head -n 1); fi; "
+            f"ADAPTER_DIR=$(ls -d {adapter_root}/checkpoint-* | sort -V | tail -n 1); fi; "
             "echo \"Merging adapter from: $ADAPTER_DIR\" && "
+            "rm -rf /tmp/merged_ckpt && mkdir -p /tmp/merged_ckpt && "
             f"python3 scripts/after_training/merge_peft_adapters.py --adapter_dir \"$ADAPTER_DIR\" "
-            f"--output_dir {out_dir} --streaming{rev_flag}"
+            f"--output_dir /tmp/merged_ckpt --streaming{rev_flag} && "
+            f"rm -rf {out_dir} && mkdir -p {out_dir} && cp -r /tmp/merged_ckpt/. {out_dir}/"
         )
         _submit_job(
             name=f"mg-merge-stage{args.stage}",
