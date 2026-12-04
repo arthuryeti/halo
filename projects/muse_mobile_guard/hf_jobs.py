@@ -255,7 +255,7 @@ def main() -> None:
             "for i in $(seq 1 180); do curl -sf http://127.0.0.1:8000/health && break; kill -0 $VLLM_PID 2>/dev/null || exit 1; sleep 3; done; "
             "curl -sf http://127.0.0.1:8000/health || exit 1; "
             f"python3 /workspace/projects/muse_mobile_guard/sample_rollouts.py "
-            "--prompts /outputs/data/muse_mobile_guard/grpo_prompts.jsonl "
+            "--prompts /outputs/data/muse_mobile_guard/grpo_hard_prompts.jsonl "
             "--output /outputs/data/grpo_rollouts_raw.jsonl "
             f"--model {model_path} --k {args.k} --temperature 0.8; "
             "RC=$?; kill $VLLM_PID 2>/dev/null || true; exit $RC"
@@ -300,7 +300,7 @@ def main() -> None:
             "--input /outputs/data/grpo_rollouts_raw.jsonl --output /outputs/data/grpo_rollouts_wc_scored.jsonl && "
             "python3 projects/muse_mobile_guard/combine_rewards.py "
             "--wc-scored /outputs/data/grpo_rollouts_wc_scored.jsonl "
-            "--meta /outputs/data/muse_mobile_guard/grpo_prompts.jsonl "
+            "--meta /outputs/data/muse_mobile_guard/grpo_hard_prompts.jsonl "
             "--output /outputs/data/grpo_rollouts_combined.jsonl --drop-zero-std"
         )
         _submit_job(
@@ -361,7 +361,8 @@ def main() -> None:
             "curl -sf http://127.0.0.1:8000/health || exit 1; "
             f"python3 /workspace/projects/muse_mobile_guard/eval.py --base-url http://127.0.0.1:8000/v1 "
             f"--model {args.model} --eval-dir /outputs/data/muse_mobile_guard/eval "
-            f"--seeds 1 2 3 --fresh-seed {args.fresh_seed} --fresh-count 120{limit_flag} "
+            f"--seeds 1 2 3 --fresh-seed {args.fresh_seed} --fresh-count 120 "
+            f"--hard-seed {args.fresh_seed + 10000} --hard-count 120{limit_flag} "
             f"--out /outputs/results/eval_{args.tag}.json; "
             "RC=$?; kill $VLLM_PID 2>/dev/null || true; exit $RC"
         )

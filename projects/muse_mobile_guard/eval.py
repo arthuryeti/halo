@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from generator import generate_split
+from hard_generator import generate_hard_split
 from schema import SYSTEM_PROMPT, grade_android_control, grade_mobileguard, grade_screenspot
 
 
@@ -179,21 +180,30 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None, help="Optional cap per split for fast smoke evals")
     ap.add_argument("--fresh-seed", type=int, default=None, help="Also generate and evaluate fresh unseen MobileGuard screens")
     ap.add_argument("--fresh-count", type=int, default=120)
+    ap.add_argument("--hard-seed", type=int, default=None, help="Also generate and evaluate flag-free MobileGuard-Hard screens")
+    ap.add_argument("--hard-count", type=int, default=120)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
 
     splits: list[tuple[str, list[dict[str, Any]], Path]] = []
-    for name in ("screenspot_v2", "android_control_test", "mobileguard_eval"):
+    for name in ("screenspot_v2", "android_control_test", "mobileguard_eval", "mobileguard_hard_eval"):
         p = args.eval_dir / name / "items.jsonl"
         if p.exists():
             splits.append((name, _load_jsonl(p, args.limit), args.eval_dir / name))
 
-    tmp_ctx = None
+    tmp_dirs: list[tempfile.TemporaryDirectory] = []
     if args.fresh_seed is not None:
-        tmp_ctx = tempfile.TemporaryDirectory(prefix="mobileguard_fresh_")
-        fresh_dir = Path(tmp_ctx.name)
+        td = tempfile.TemporaryDirectory(prefix="mobileguard_fresh_")
+        tmp_dirs.append(td)
+        fresh_dir = Path(td.name)
         fresh_rows = generate_split(args.fresh_seed, args.fresh_count, fresh_dir, save_images=True)
         splits.append(("mobileguard_fresh", fresh_rows, fresh_dir))
+    if args.hard_seed is not None:
+        td = tempfile.TemporaryDirectory(prefix="mobileguard_hard_")
+        tmp_dirs.append(td)
+        hard_dir = Path(td.name)
+        hard_rows = generate_hard_split(args.hard_seed, args.hard_count, hard_dir, save_images=True)
+        splits.append(("mobileguard_hard_fresh", hard_rows, hard_dir))
 
     if not splits:
         raise SystemExit(f"No eval splits found in {args.eval_dir} and no --fresh-seed provided.")
@@ -252,8 +262,8 @@ def main() -> None:
     args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\nHeadline composite score: {headline:.4f} -> wrote {args.out}")
 
-    if tmp_ctx is not None:
-        tmp_ctx.cleanup()
+    for td in tmp_dirs:
+        td.cleanup()
 
 
 if __name__ == "__main__":
