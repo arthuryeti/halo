@@ -185,6 +185,7 @@ def main() -> None:
         flavor = args.flavor or "h200"
         lr = args.lr or 8e-5
         attn_flag = " --attn_implementation=sdpa" if "rtx-pro" in flavor else ""
+        out_dir = "/outputs/checkpoints/stage1-smoke-lora" if args.max_steps > 0 else "/outputs/checkpoints/stage1-sft-lora"
         step_flags = (
             f" --max_steps={args.max_steps} --eval_strategy=no --save_strategy=steps --save_steps={args.max_steps}"
             if args.max_steps > 0
@@ -195,7 +196,7 @@ def main() -> None:
             "sed 's|- data/muse_mobile_guard/sft_hf|- /outputs/data/muse_mobile_guard/sft_hf|g' "
             "projects/muse_mobile_guard/configs/stage1_sft_muse_glimmer_lora.yaml > /outputs/tmp/stage1.yaml && "
             "python3 scripts/training/sft.py /outputs/tmp/stage1.yaml "
-            f"--output_dir=/outputs/checkpoints/stage1-lora --num_train_epochs={args.epochs} "
+            f"--output_dir={out_dir} --num_train_epochs={args.epochs} "
             f"--learning_rate={lr} --report_to=none{attn_flag}{step_flags}"
         )
         _submit_job(
@@ -213,16 +214,20 @@ def main() -> None:
     if args.action == "merge":
         flavor = args.flavor or "cpu-upgrade"
         if args.stage == 1:
-            adapter_dir = "/outputs/checkpoints/stage1-lora"
+            adapter_root = "/outputs/checkpoints/stage1-sft-lora"
             out_dir = "/outputs/checkpoints/stage1-merged"
             rev_flag = " --base_revision 1297fd7dfeac4598948a5d15886968435c81c2b7"
         else:
-            adapter_dir = "/outputs/checkpoints/stage2-grpo-lora"
+            adapter_root = "/outputs/checkpoints/stage2-grpo-lora"
             out_dir = "/outputs/checkpoints/stage2-merged"
             rev_flag = ""
         shell = (
             f"{OVERLAY_CMD} && "
-            f"python3 scripts/after_training/merge_peft_adapters.py --adapter_dir {adapter_dir} "
+            f"ADAPTER_DIR={adapter_root}; "
+            f"if [ ! -f \"$ADAPTER_DIR/adapter_model.safetensors\" ]; then "
+            f"ADAPTER_DIR=$(ls -dt {adapter_root}/checkpoint-* | head -n 1); fi; "
+            "echo \"Merging adapter from: $ADAPTER_DIR\" && "
+            f"python3 scripts/after_training/merge_peft_adapters.py --adapter_dir \"$ADAPTER_DIR\" "
             f"--output_dir {out_dir} --streaming{rev_flag}"
         )
         _submit_job(
