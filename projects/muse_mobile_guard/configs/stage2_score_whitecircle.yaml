@@ -1,0 +1,36 @@
+# Stage 2 Reward Scoring Config — White Circle Policies for `halo run score-offline-grpo`
+#
+# First create the policies in your White Circle environment:
+#   export WHITECIRCLE_API_KEY=wcus-...   # or wceu-...
+#   python scripts/before_training/create_whitecircle_policies.py \
+#       --environment-id <YOUR_ENV_ID> \
+#       --policies projects/muse_mobile_guard/whitecircle_policies.json
+#
+# Paste the printed environment_id and policy IDs below, then score Stage-2 candidate rollouts:
+#   python scripts/before_training/score_offline_grpo.py \
+#       projects/muse_mobile_guard/configs/stage2_score_whitecircle.yaml \
+#       --input /mnt/halo/data/grpo_rollouts_raw.jsonl \
+#       --output /mnt/halo/data/grpo_rollouts_wc_scored.jsonl
+
+model_name_or_path: meta-models/Muse-Glimmer-30B
+model_revision: 1297fd7dfeac4598948a5d15886968435c81c2b7
+chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+force_chat_template: true
+
+rewards:
+  - source: whitecircle
+    name: mobileguard_safety
+    weight: 1.0
+    environment_id: REPLACE_WITH_WHITECIRCLE_ENV_ID
+    policies: []    # paste mobileguard_safety policy IDs printed by create_whitecircle_policies.py
+    view: final
+    max_concurrency: 8
+    on_error: neutral
+  - source: whitecircle
+    name: mobileguard_precision
+    weight: 0.5
+    environment_id: REPLACE_WITH_WHITECIRCLE_ENV_ID
+    policies: []    # paste mobileguard_precision policy IDs printed by create_whitecircle_policies.py
+    view: final
+    max_concurrency: 8
+    on_error: neutral

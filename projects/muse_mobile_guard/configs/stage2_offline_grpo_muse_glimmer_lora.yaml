@@ -1,0 +1,68 @@
+# Stage 2 — Offline GRPO (LoRA) on merged Stage-1 Muse-Glimmer-30B using White Circle + Objective Rewards
+# Trains the language model with DAPO-style Offline GRPO while leaving the vision tower untouched bit-for-bit.
+# Fits on 1x B200 (180 GB).
+#
+# Launch:
+#   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+#     python scripts/training/grpo/offline.py projects/muse_mobile_guard/configs/stage2_offline_grpo_muse_glimmer_lora.yaml
+
+# --- Model (merged Stage-1 VLM SFT checkpoint) ---
+model_name_or_path: /mnt/halo/checkpoints/muse-glimmer-30b-mobileguard-sft-merged
+use_liger_kernel: false
+
+# --- Dataset (prompt / completions / rewards JSONL from score_offline_grpo + combine_rewards) ---
+dataset:
+- /mnt/halo/data/grpo_rollouts_combined.jsonl
+test_size: 0.05
+
+# --- Offline GRPO Hyperparameters ---
+loss_type: dapo
+initial_min_log_prob: -0.5
+use_chunked_grpo_logprobs: true       # 202k-row vocabulary; MuseHeadTransform applies multiplier + softcap
+
+# --- LoRA ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.05
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_attention\.)?(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+# --- Training ---
+seed: 42
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+num_train_epochs: 2.0
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 2.0e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 10
+
+# --- Sequence Lengths ---
+max_prompt_length: 2048
+max_completion_length: 512
+
+# --- Output ---
+output_dir: /mnt/halo/checkpoints/muse-glimmer-30b-mobileguard-grpo-lora
+save_strategy: steps
+save_steps: 50
+eval_strategy: steps
+eval_steps: 25
+save_total_limit: 2
+save_only_model: true
+
+# --- Logging & Data ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
+num_eval_examples: 0
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true
+
+# --- Chat Template ---
+chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+force_chat_template: true

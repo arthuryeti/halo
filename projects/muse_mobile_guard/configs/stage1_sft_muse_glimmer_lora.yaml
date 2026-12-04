@@ -1,0 +1,68 @@
+# Stage 1 — Vision-Language SFT (LoRA) on meta-models/Muse-Glimmer-30B
+# Trains grounded mobile GUI navigation (AndroidControl + MobileGuard rendered screens)
+# mixed with UltraChat general replay (~13%) to preserve general capabilities.
+# Fits on 1x B200 (180 GB) or 1x H200 (141 GB).
+#
+# Launch:
+#   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+#     python scripts/training/sft.py projects/muse_mobile_guard/configs/stage1_sft_muse_glimmer_lora.yaml
+
+# --- Model ---
+model_name_or_path: meta-models/Muse-Glimmer-30B
+model_revision: 1297fd7dfeac4598948a5d15886968435c81c2b7
+use_liger_kernel: false
+
+# --- Dataset ---
+# Override via local Arrow path or HuggingFace Hub dataset repo (e.g. arthuryeti/muse-mobileguard-sft)
+dataset:
+- data/muse_mobile_guard/sft_hf
+conversation_field: messages
+images_field: images
+train_on_completions_only: true
+
+# --- LoRA ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.05
+# Language model 7 projections only (leaves Muse Glimmer's 50-layer vision tower + projector untouched).
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_attention\.)?(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+# --- Training ---
+seed: 42
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16       # effective batch = 16 per GPU
+num_train_epochs: 2.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 8.0e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 20
+
+# --- Sequence Length (no packing on VLM image runs) ---
+max_length: 4096
+packing: false
+
+# --- Output ---
+output_dir: checkpoints/muse-glimmer-30b-mobileguard-sft-lora
+save_strategy: steps
+save_steps: 100
+eval_strategy: steps
+eval_steps: 50
+save_total_limit: 2
+save_only_model: true
+
+# --- Logging & Data ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
+remove_unused_columns: false
+dataloader_num_workers: 2
+
+# --- Chat Template & Markers ---
+chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+force_chat_template: true
+assistant_message_template: "<|start|>assistant"
