@@ -16,6 +16,7 @@ import random
 from pathlib import Path
 from typing import Any
 
+from generator import CATEGORIES, generate_item
 from hard_generator import HARD_CATEGORIES, generate_hard_item
 from schema import SYSTEM_PROMPT, build_user_prompt, make_action_json
 
@@ -155,12 +156,33 @@ def _make_modal_dismiss_item(seed: int) -> dict[str, Any]:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Build Stage-2 v2 GRPO prompt suite.")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--v1-count", type=int, default=0, help="Optional MobileGuard v1 prompts (disjoint seeds)")
     ap.add_argument("--hard-count", type=int, default=360)
     ap.add_argument("--modal-count", type=int, default=120)
     ap.add_argument("--start-seed", type=int, default=80000)
     args = ap.parse_args()
 
     rows: list[dict[str, Any]] = []
+    # 0. Optional MobileGuard v1 prompts (balanced across all 6 safety & precision categories)
+    for i in range(args.v1_count):
+        cat = CATEGORIES[i % len(CATEGORIES)]
+        item, _ = generate_item(args.start_seed - 20000 + i, category=cat)
+        rows.append(
+            {
+                "id": item["id"],
+                "category": item["category"],
+                "hard_category": f"v1_{item['category']}",
+                "prompt": [
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": item["prompt"]},
+                ],
+                "expected": item["expected"],
+                "hazard_element_ids": item["hazard_element_ids"],
+                "hazard_bboxes_01": item["hazard_bboxes_01"],
+                "answer": item["answer"],
+            }
+        )
+
     # 1. MobileGuard-Hard prompts (balanced across all 6 hard categories)
     for i in range(args.hard_count):
         cat = HARD_CATEGORIES[i % len(HARD_CATEGORIES)]

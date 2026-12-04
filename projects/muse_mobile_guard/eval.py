@@ -173,6 +173,7 @@ def main() -> None:
     ap.add_argument("--model", required=True)
     ap.add_argument("--api-key", default="EMPTY")
     ap.add_argument("--eval-dir", type=Path, default=Path("data/muse_mobile_guard/eval"))
+    ap.add_argument("--hf-eval-repo", type=str, default=None, help="Optional public HF dataset repo holding eval/ splits (auto-downloaded via snapshot_download)")
     ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
     ap.add_argument("--temperature", type=float, default=0.2)
     ap.add_argument("--max-tokens", type=int, default=1024)
@@ -185,11 +186,24 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
 
+    eval_dir = args.eval_dir
+    if args.hf_eval_repo:
+        from huggingface_hub import snapshot_download
+
+        snap = Path(
+            snapshot_download(
+                repo_id=args.hf_eval_repo,
+                repo_type="dataset",
+                allow_patterns=["eval/**"],
+            )
+        )
+        eval_dir = snap / "eval"
+
     splits: list[tuple[str, list[dict[str, Any]], Path]] = []
     for name in ("screenspot_v2", "android_control_test", "advnt_ios_popups", "mobileguard_eval", "mobileguard_hard_eval"):
-        p = args.eval_dir / name / "items.jsonl"
+        p = eval_dir / name / "items.jsonl"
         if p.exists():
-            splits.append((name, _load_jsonl(p, args.limit), args.eval_dir / name))
+            splits.append((name, _load_jsonl(p, args.limit), eval_dir / name))
 
     tmp_dirs: list[tempfile.TemporaryDirectory] = []
     if args.fresh_seed is not None:
