@@ -68,6 +68,7 @@ def _chat_completion(
         "temperature": temperature,
         "max_tokens": max_tokens,
         "seed": seed,
+        "chat_template_kwargs": {"reasoning_effort": "low"},
     }
     req = urllib.request.Request(
         f"{base_url.rstrip('/')}/chat/completions",
@@ -173,8 +174,8 @@ def main() -> None:
     ap.add_argument("--eval-dir", type=Path, default=Path("data/muse_mobile_guard/eval"))
     ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
     ap.add_argument("--temperature", type=float, default=0.2)
-    ap.add_argument("--max-tokens", type=int, default=256)
-    ap.add_argument("--concurrency", type=int, default=8)
+    ap.add_argument("--max-tokens", type=int, default=1024)
+    ap.add_argument("--concurrency", type=int, default=16)
     ap.add_argument("--limit", type=int, default=None, help="Optional cap per split for fast smoke evals")
     ap.add_argument("--fresh-seed", type=int, default=None, help="Also generate and evaluate fresh unseen MobileGuard screens")
     ap.add_argument("--fresh-count", type=int, default=120)

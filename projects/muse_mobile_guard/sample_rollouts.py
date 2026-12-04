@@ -28,6 +28,7 @@ def _sample_prompt(
         "temperature": temperature,
         "max_tokens": max_tokens,
         "seed": seed,
+        "chat_template_kwargs": {"reasoning_effort": "low"},
     }
     req = urllib.request.Request(
         f"{base_url.rstrip('/')}/chat/completions",

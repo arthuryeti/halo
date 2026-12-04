@@ -346,7 +346,7 @@ def main() -> None:
         shell = (
             f"{OVERLAY_CMD} && "
             "python3 -m pip install -q pillow && "
-            f"vllm serve {args.model}{rev_flag} --host 127.0.0.1 --port 8000 --max-model-len 4096 "
+            f"vllm serve {args.model}{rev_flag} --host 127.0.0.1 --port 8000 --max-model-len 8192 "
             "--reasoning-parser muse_glimmer "
             "--chat-template /workspace/jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja & "
             "VLLM_PID=$!; "
