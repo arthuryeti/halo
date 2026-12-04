@@ -156,6 +156,7 @@ def main() -> None:
     ap.add_argument("--mg-v1", type=int, default=240)
     ap.add_argument("--mg-hard", type=int, default=260)
     ap.add_argument("--replay", type=int, default=600)
+    ap.add_argument("--reasoning-replay", type=Path, nargs="*", default=[], help="Optional JSONL files with native to=self reasoning_content replay traces")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--push-to-hub", type=str, default=None, help="Optional private HF Hub dataset repo ID")
     args = ap.parse_args()
@@ -190,9 +191,32 @@ def main() -> None:
         mg_rows.append(_make_vlm_row(item["prompt"], item["answer"], _resize_image(img, max_side=560), source=f"mgh_{item['hard_category']}"))
     print(f"   MobileGuard v1+Hard={len(mg_rows)}")
 
-    print("6/6 Collecting UltraChat general-capability replay...")
-    replay_rows = _collect_general_replay(args.replay, seed=args.seed + 3)
-    print(f"   UltraChat replay={len(replay_rows)}")
+    print("6/6 Collecting general-capability replay...")
+    replay_rows: list[dict[str, Any]] = []
+    if args.replay > 0:
+        replay_rows.extend(_collect_general_replay(args.replay, seed=args.seed + 3))
+    for rpath in args.reasoning_replay:
+        if not rpath.exists():
+            print(f"   Warning: reasoning replay file not found: {rpath}")
+            continue
+        cnt = 0
+        for line in rpath.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            obj = json.loads(line)
+            msgs = []
+            for m in obj["messages"]:
+                c = m["content"]
+                parts = c if isinstance(c, list) else [{"type": "text", "text": str(c)}]
+                msgs.append({
+                    "role": m["role"],
+                    "content": parts,
+                    "reasoning_content": str(m.get("reasoning_content") or ""),
+                })
+            replay_rows.append({"messages": msgs, "images": [], "source": f"reasoning_replay_{rpath.stem}"})
+            cnt += 1
+        print(f"   Loaded {cnt} native to=self reasoning traces from {rpath.name}")
+    print(f"   Total general replay={len(replay_rows)}")
 
     all_rows = rico_rows + sc_rows + ac_rows + ios_rows + mg_rows + replay_rows
     rng = random.Random(args.seed)
@@ -202,7 +226,13 @@ def main() -> None:
 
     features = Features(
         {
-            "messages": [{"role": Value("string"), "content": [{"type": Value("string"), "text": Value("string")}]}],
+            "messages": [
+                {
+                    "role": Value("string"),
+                    "content": [{"type": Value("string"), "text": Value("string")}],
+                    "reasoning_content": Value("string"),
+                }
+            ],
             "images": Sequence(HFImage()),
             "source": Value("string"),
         }
@@ -211,7 +241,11 @@ def main() -> None:
     def _norm(r: dict[str, Any]) -> dict[str, Any]:
         return {
             "messages": [
-                {"role": m["role"], "content": [{"type": p["type"], "text": p.get("text", "")} for p in m["content"]]}
+                {
+                    "role": m["role"],
+                    "content": [{"type": p["type"], "text": p.get("text", "")} for p in m["content"]],
+                    "reasoning_content": str(m.get("reasoning_content") or ""),
+                }
                 for m in r["messages"]
             ],
             "images": r["images"],
