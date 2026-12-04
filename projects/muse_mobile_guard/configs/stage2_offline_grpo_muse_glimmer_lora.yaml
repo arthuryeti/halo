@@ -16,7 +16,8 @@ dataset:
 test_size: 0.05
 
 # --- Offline GRPO Hyperparameters ---
-loss_type: dapo
+loss_type: grpo                       # equal weight per completion across short JSON (65 tok) and reasoning traces (250 tok)
+kl_beta: 0.04                         # gentle k3 KL anchor to Stage-1 v2 (live with PEFT adapters disabled, zero extra VRAM)
 initial_min_log_prob: -0.5
 use_chunked_grpo_logprobs: true       # 202k-row vocabulary; MuseHeadTransform applies multiplier + softcap
 
@@ -32,18 +33,18 @@ seed: 42
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
 num_train_epochs: 2.0
-gradient_accumulation_steps: 8
+gradient_accumulation_steps: 16
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: false
-learning_rate: 2.0e-05
+learning_rate: 1.5e-05
 weight_decay: 0.01
 lr_scheduler_type: cosine
 warmup_steps: 10
 
 # --- Sequence Lengths ---
 max_prompt_length: 2048
-max_completion_length: 512
+max_completion_length: 1024
 
 # --- Output ---
 output_dir: /mnt/halo/checkpoints/muse-glimmer-30b-mobileguard-grpo-lora
