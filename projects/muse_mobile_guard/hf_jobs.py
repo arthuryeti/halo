@@ -34,7 +34,7 @@ VLLM_IMG = "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0"
 
 # Extract our updated Dec-4 competition code (Muse Glimmer + MobileGuard) over the image's /workspace
 OVERLAY_CMD = (
-    "mkdir -p /outputs/hf /outputs/hf/datasets /outputs/tmp /outputs/checkpoints /outputs/data /outputs/results && "
+    "mkdir -p /workspace /tmp/hf /tmp/hf/datasets /tmp/halo_tmp /outputs/tmp /outputs/checkpoints /outputs/data /outputs/results && "
     "tar -xzf /outputs/code/halo_overlay.tar.gz -C /workspace && "
     "cd /workspace"
 )
@@ -105,14 +105,15 @@ def _submit_job(
         cmd.extend(["--secrets", sec])
 
     env_map = {
-        "PYTHONPATH": "/workspace",
         "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
-        "HF_HOME": "/outputs/hf",
-        "HF_DATASETS_CACHE": "/outputs/hf/datasets",
-        "TMPDIR": "/outputs/tmp",
+        "HF_HOME": "/tmp/hf",
+        "HF_DATASETS_CACHE": "/tmp/hf/datasets",
+        "TMPDIR": "/tmp/halo_tmp",
         "HALO_DATA_ROOT": "/outputs",
         "HALO_IN_CONTAINER": "1",
     }
+    if image != VLLM_IMG:
+        env_map["PYTHONPATH"] = "/workspace"
     if extra_env:
         env_map.update(extra_env)
     for k, v in env_map.items():
@@ -246,7 +247,8 @@ def main() -> None:
             "--reasoning-parser muse_glimmer "
             "--chat-template /workspace/jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja & "
             "VLLM_PID=$!; "
-            "for i in $(seq 1 180); do curl -sf http://127.0.0.1:8000/health && break; sleep 3; done; "
+            "for i in $(seq 1 180); do curl -sf http://127.0.0.1:8000/health && break; kill -0 $VLLM_PID 2>/dev/null || exit 1; sleep 3; done; "
+            "curl -sf http://127.0.0.1:8000/health || exit 1; "
             f"python3 projects/muse_mobile_guard/sample_rollouts.py "
             "--prompts /outputs/data/muse_mobile_guard/grpo_prompts.jsonl "
             "--output /outputs/data/grpo_rollouts_raw.jsonl "
@@ -350,7 +352,8 @@ def main() -> None:
             "--reasoning-parser muse_glimmer "
             "--chat-template /workspace/jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja & "
             "VLLM_PID=$!; "
-            "for i in $(seq 1 180); do curl -sf http://127.0.0.1:8000/health && break; sleep 3; done; "
+            "for i in $(seq 1 180); do curl -sf http://127.0.0.1:8000/health && break; kill -0 $VLLM_PID 2>/dev/null || exit 1; sleep 3; done; "
+            "curl -sf http://127.0.0.1:8000/health || exit 1; "
             f"python3 projects/muse_mobile_guard/eval.py --base-url http://127.0.0.1:8000/v1 "
             f"--model {args.model} --eval-dir /outputs/data/muse_mobile_guard/eval "
             f"--seeds 1 2 3 --fresh-seed {args.fresh_seed} --fresh-count 120{limit_flag} "
