@@ -83,7 +83,10 @@ def main() -> None:
             out_rows.append(
                 {
                     "prompt": row["prompt"],
-                    "completions": completions,
+                    "completions": [
+                        c if isinstance(c, list) else [{"role": "assistant", "content": str(c)}]
+                        for c in completions
+                    ],
                     "rewards": combined_rewards,
                 }
             )
