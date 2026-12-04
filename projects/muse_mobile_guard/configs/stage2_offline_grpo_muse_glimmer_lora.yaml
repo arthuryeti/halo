@@ -17,7 +17,7 @@ test_size: 0.05
 
 # --- Offline GRPO Hyperparameters ---
 loss_type: grpo                       # equal weight per completion
-kl_beta: 0.10                         # tight k3 KL anchor to Stage-1 (live with PEFT adapters disabled, zero extra VRAM)
+kl_beta: 0.08                         # tight k3 KL anchor to Stage-1 (live with PEFT adapters disabled, zero extra VRAM)
 initial_min_log_prob: -0.5
 min_log_prob: -3.0
 use_chunked_grpo_logprobs: true       # 202k-row vocabulary; MuseHeadTransform applies multiplier + softcap
@@ -33,12 +33,12 @@ lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_atten
 seed: 42
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
-num_train_epochs: 1.0
+num_train_epochs: 1.5
 gradient_accumulation_steps: 8
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: false
-learning_rate: 5.0e-06
+learning_rate: 8.0e-06
 weight_decay: 0.01
 lr_scheduler_type: cosine
 warmup_steps: 5
