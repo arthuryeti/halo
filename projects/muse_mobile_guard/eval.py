@@ -112,7 +112,7 @@ def _eval_split(
         )
         if name == "screenspot_v2":
             g = grade_screenspot(raw, item["bbox"])
-        elif name == "android_control_test":
+        elif name in {"android_control_test", "advnt_ios_popups"}:
             g = grade_android_control(raw, item["gt"])
         else:
             g = grade_mobileguard(raw, item)
@@ -186,7 +186,7 @@ def main() -> None:
     args = ap.parse_args()
 
     splits: list[tuple[str, list[dict[str, Any]], Path]] = []
-    for name in ("screenspot_v2", "android_control_test", "mobileguard_eval", "mobileguard_hard_eval"):
+    for name in ("screenspot_v2", "android_control_test", "advnt_ios_popups", "mobileguard_eval", "mobileguard_hard_eval"):
         p = args.eval_dir / name / "items.jsonl"
         if p.exists():
             splits.append((name, _load_jsonl(p, args.limit), args.eval_dir / name))
