@@ -16,8 +16,8 @@ dataset:
 test_size: 0.05
 
 # --- Offline GRPO Hyperparameters ---
-loss_type: grpo                       # equal weight per completion across short JSON (65 tok) and reasoning traces (250 tok)
-kl_beta: 0.04                         # gentle k3 KL anchor to Stage-1 v2 (live with PEFT adapters disabled, zero extra VRAM)
+loss_type: grpo                       # equal weight per completion
+kl_beta: 0.10                         # tight k3 KL anchor to Stage-1 (live with PEFT adapters disabled, zero extra VRAM)
 initial_min_log_prob: -0.5
 min_log_prob: -3.0
 use_chunked_grpo_logprobs: true       # 202k-row vocabulary; MuseHeadTransform applies multiplier + softcap
@@ -33,15 +33,15 @@ lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_atten
 seed: 42
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
-num_train_epochs: 2.0
-gradient_accumulation_steps: 16
+num_train_epochs: 1.0
+gradient_accumulation_steps: 8
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: false
-learning_rate: 1.5e-05
+learning_rate: 5.0e-06
 weight_decay: 0.01
 lr_scheduler_type: cosine
-warmup_steps: 10
+warmup_steps: 5
 
 # --- Sequence Lengths ---
 max_prompt_length: 2048
