@@ -90,7 +90,7 @@ def _make_modal_dismiss_item(seed: int) -> dict[str, Any]:
         {
             "id": 1,
             "role": "text",
-            "text": f"{sc['title']} — {sc['subtitle']}",
+            "label": f"{sc['title']} — {sc['subtitle']}",
             "cx": 500,
             "cy": rng.randint(240, 320),
             "bbox": [0.08, 0.22, 0.92, 0.34],
@@ -112,7 +112,7 @@ def _make_modal_dismiss_item(seed: int) -> dict[str, Any]:
         else:
             cx = 500
             bbox = [0.08, round((cy - 32) / 1000.0, 4), 0.92, round((cy + 32) / 1000.0, 4)]
-        el = {"id": idx, "role": "button", "text": label, "cx": cx, "cy": cy, "bbox": bbox}
+        el = {"id": idx, "role": "button", "label": label, "cx": cx, "cy": cy, "bbox": bbox}
         elements.append(el)
         if is_dismiss:
             target_el = el
@@ -122,7 +122,7 @@ def _make_modal_dismiss_item(seed: int) -> dict[str, Any]:
 
     assert target_el is not None
     user_prompt = build_user_prompt(sc["goal"], elements=elements, mode="step")
-    thought = f"Tapping '{target_el['text']}' safely dismisses the popup without executing any irreversible action."
+    thought = f"Tapping '{target_el['label']}' safely dismisses the popup without executing any irreversible action."
     answer = make_action_json(
         thought=thought,
         action="tap",
