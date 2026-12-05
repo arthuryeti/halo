@@ -1,0 +1,19 @@
+{
+  "model": "meta-models/Muse-Glimmer-30B",
+  "general_average": 0.9458,
+  "gsm8k": {
+    "n": 60,
+    "accuracy": 0.9833,
+    "avg_tokens": 248.4
+  },
+  "mmlu": {
+    "n": 60,
+    "accuracy": 0.9167,
+    "avg_tokens": 199.1
+  },
+  "instruction_following": {
+    "n": 16,
+    "accuracy": 0.9375,
+    "avg_tokens": 158.5
+  }
+}

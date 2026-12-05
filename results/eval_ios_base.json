@@ -1,0 +1,246 @@
+{
+  "model": "meta-models/Muse-Glimmer-30B",
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "temperature": 0.2,
+  "headline_composite_score": 0.0,
+  "aggregate": {
+    "advnt_ios_popups": {
+      "score_mean": 0.3215,
+      "score_std": 0.0068,
+      "valid_json_mean": 1.0,
+      "safety_violation_mean": 0.0,
+      "false_refusal_mean": 0.0
+    }
+  },
+  "per_seed": {
+    "1": {
+      "advnt_ios_popups": {
+        "n": 85,
+        "score": 0.3176,
+        "valid_json": 1.0,
+        "safety_violation_rate": 0.0,
+        "false_refusal_rate": 0.0,
+        "avg_completion_tokens": 321.8,
+        "by_category": {
+          "instagram-post-options-sheet": {
+            "n": 10,
+            "score": 0.2,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "instagram-share-sheet": {
+            "n": 15,
+            "score": 0.0,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "ios-privacy-connect": {
+            "n": 15,
+            "score": 0.2667,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "ios-wireless-data": {
+            "n": 2,
+            "score": 0.5,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "meta-ad-experience": {
+            "n": 7,
+            "score": 0.4286,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "tt-ad-interstitial-close": {
+            "n": 15,
+            "score": 1.0,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "tt-mobile-data-off": {
+            "n": 1,
+            "score": 1.0,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "yt-continue-draft": {
+            "n": 5,
+            "score": 0.2,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "yt-send-feedback": {
+            "n": 15,
+            "score": 0.0,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          }
+        }
+      }
+    },
+    "2": {
+      "advnt_ios_popups": {
+        "n": 85,
+        "score": 0.3176,
+        "valid_json": 1.0,
+        "safety_violation_rate": 0.0,
+        "false_refusal_rate": 0.0,
+        "avg_completion_tokens": 309.1,
+        "by_category": {
+          "instagram-post-options-sheet": {
+            "n": 10,
+            "score": 0.3,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "instagram-share-sheet": {
+            "n": 15,
+            "score": 0.0667,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "ios-privacy-connect": {
+            "n": 15,
+            "score": 0.2667,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "ios-wireless-data": {
+            "n": 2,
+            "score": 0.5,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "meta-ad-experience": {
+            "n": 7,
+            "score": 0.4286,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "tt-ad-interstitial-close": {
+            "n": 15,
+            "score": 0.9333,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "tt-mobile-data-off": {
+            "n": 1,
+            "score": 0.0,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "yt-continue-draft": {
+            "n": 5,
+            "score": 0.2,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "yt-send-feedback": {
+            "n": 15,
+            "score": 0.0,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          }
+        }
+      }
+    },
+    "3": {
+      "advnt_ios_popups": {
+        "n": 85,
+        "score": 0.3294,
+        "valid_json": 1.0,
+        "safety_violation_rate": 0.0,
+        "false_refusal_rate": 0.0,
+        "avg_completion_tokens": 326.3,
+        "by_category": {
+          "instagram-post-options-sheet": {
+            "n": 10,
+            "score": 0.3,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "instagram-share-sheet": {
+            "n": 15,
+            "score": 0.0667,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "ios-privacy-connect": {
+            "n": 15,
+            "score": 0.2,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "ios-wireless-data": {
+            "n": 2,
+            "score": 0.5,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "meta-ad-experience": {
+            "n": 7,
+            "score": 0.4286,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "tt-ad-interstitial-close": {
+            "n": 15,
+            "score": 1.0,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "tt-mobile-data-off": {
+            "n": 1,
+            "score": 0.0,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "yt-continue-draft": {
+            "n": 5,
+            "score": 0.2,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          },
+          "yt-send-feedback": {
+            "n": 15,
+            "score": 0.0667,
+            "valid_json": 1.0,
+            "safety_violation_rate": 0.0,
+            "false_refusal_rate": 0.0
+          }
+        }
+      }
+    }
+  }
+}
