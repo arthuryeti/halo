@@ -1,0 +1,19 @@
+{
+  "model": "adapter",
+  "general_average": 0.9458,
+  "gsm8k": {
+    "n": 60,
+    "accuracy": 0.9667,
+    "avg_tokens": 199.9
+  },
+  "mmlu": {
+    "n": 60,
+    "accuracy": 0.9333,
+    "avg_tokens": 132.5
+  },
+  "instruction_following": {
+    "n": 16,
+    "accuracy": 0.9375,
+    "avg_tokens": 31.1
+  }
+}

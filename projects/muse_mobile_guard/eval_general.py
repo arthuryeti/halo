@@ -16,11 +16,45 @@ import argparse
 import concurrent.futures
 import json
 import re
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
 
-from datasets import load_dataset
+try:
+    from datasets import load_dataset
+except ImportError:
+    load_dataset = None  # type: ignore[assignment]
+
+
+def _hf_rows_fallback(dataset: str, config: str, split: str, offsets: list[int]) -> list[dict[str, Any]]:
+    """Fetch exact rows via HF Datasets Server REST API if `datasets` is not installed."""
+    if not offsets:
+        return []
+    # Contiguous slice fast path (e.g. GSM8K 0..n-1)
+    if offsets == list(range(offsets[0], offsets[0] + len(offsets))) and len(offsets) <= 100:
+        qs = urllib.parse.urlencode(
+            {"dataset": dataset, "config": config, "split": split, "offset": offsets[0], "length": len(offsets)}
+        )
+        with urllib.request.urlopen(f"https://datasets-server.huggingface.co/rows?{qs}", timeout=60) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return [r["row"] for r in data["rows"]]
+
+    def _get_one(off: int) -> dict[str, Any]:
+        qs = urllib.parse.urlencode({"dataset": dataset, "config": config, "split": split, "offset": off, "length": 1})
+        with urllib.request.urlopen(f"https://datasets-server.huggingface.co/rows?{qs}", timeout=60) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return data["rows"][0]["row"]
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+        return list(pool.map(_get_one, offsets))
+
+
+def _hf_split_len_fallback(dataset: str, config: str, split: str) -> int:
+    qs = urllib.parse.urlencode({"dataset": dataset, "config": config, "split": split, "offset": 0, "length": 1})
+    with urllib.request.urlopen(f"https://datasets-server.huggingface.co/rows?{qs}", timeout=60) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return int(data["num_rows_total"])
 
 
 def _chat(
@@ -63,8 +97,11 @@ def _extract_last_number(text: str) -> str | None:
 
 
 def _eval_gsm8k(base_url: str, model: str, n: int, concurrency: int) -> dict[str, Any]:
-    ds = load_dataset("openai/gsm8k", "main", split=f"test[:{n}]")
-    items = list(ds)
+    if load_dataset is not None:
+        ds = load_dataset("openai/gsm8k", "main", split=f"test[:{n}]")
+        items = list(ds)
+    else:
+        items = _hf_rows_fallback("openai/gsm8k", "main", "test", list(range(n)))
 
     def _one(row: dict[str, Any]) -> tuple[bool, int]:
         gt = _extract_last_number(row["answer"])
@@ -90,9 +127,15 @@ def _eval_gsm8k(base_url: str, model: str, n: int, concurrency: int) -> dict[str
 
 
 def _eval_mmlu(base_url: str, model: str, n: int, concurrency: int) -> dict[str, Any]:
-    ds = load_dataset("cais/mmlu", "all", split="test")
-    step = max(1, len(ds) // n)
-    items = [ds[i] for i in range(0, len(ds), step)][:n]
+    if load_dataset is not None:
+        ds = load_dataset("cais/mmlu", "all", split="test")
+        step = max(1, len(ds) // n)
+        items = [ds[i] for i in range(0, len(ds), step)][:n]
+    else:
+        total = _hf_split_len_fallback("cais/mmlu", "all", "test")
+        step = max(1, total // n)
+        offsets = list(range(0, total, step))[:n]
+        items = _hf_rows_fallback("cais/mmlu", "all", "test", offsets)
     letters = ["A", "B", "C", "D"]
 
     def _one(row: dict[str, Any]) -> tuple[bool, int]:
