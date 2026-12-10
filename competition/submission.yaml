@@ -54,14 +54,14 @@ finetune:
     - "meta-models: Muse-Glimmer-30B"
   eval_command: "bash projects/muse_mobile_guard/reproduce_eval.sh arthuryeti/Muse-Glimmer-30B-MobileGuard results/eval_repro.json"
   eval_data: "https://huggingface.co/datasets/arthuryeti/muse-mobileguard-data"
-  post: ""
+  post: "https://x.com/arthuryeti/status/2131017137686798483"
 
 partner:
   used: "White Circle (us.whitecircle.com): created 7 custom mobile-agent safety and precision policies via scripts/before_training/create_whitecircle_policies.py and scored 5,106 completions live via scripts/before_training/score_offline_grpo.py across 5 Offline GRPO campaigns (zero dropped completions), including a controlled zero-safety-SFT ablation showing +8.0 to +16.8 pp safety gains purely from White Circle Offline GRPO."
   url: "https://huggingface.co/spaces/arthuryeti/muse-mobileguard-writeup"
   video: ""
 
-final_review: false
+final_review: true
 
 trajectories:
   - "https://huggingface.co/datasets/arthuryeti/muse-mobileguard-data/resolve/main/trajectories/trajectories.tar.gz"
